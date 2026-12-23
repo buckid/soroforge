@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+
 	"github.com/soroworks/soroforge/internal/deploy"
 	"github.com/spf13/cobra"
 )
@@ -8,6 +10,7 @@ import (
 func newUploadCmd() *cobra.Command {
 	var (
 		dryRun bool
+		yes    bool
 		notes  string
 	)
 
@@ -27,7 +30,12 @@ uploading is content-addressed and a second copy would be a no-op that still
 costs a transaction.
 
 Use --dry-run to assemble and simulate without submitting or recording
-anything.`,
+anything.
+
+On a network marked protected: true in soroforge.yaml, a real upload prints
+what will happen and requires you to type the network name. --yes skips the
+prompt for CI; without a terminal on stdin and without --yes the command
+refuses rather than hanging. --dry-run never prompts.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// A dry run writes nothing, so it does not need a database.
@@ -39,6 +47,15 @@ anything.`,
 				return err
 			}
 			defer a.Close()
+
+			networkName, network, err := a.cfg.Network(flags.network)
+			if err != nil {
+				return err
+			}
+			if err := confirmProtected(cmd.ErrOrStderr(), os.Stdin, stdinIsTerminal(),
+				networkName, network, "upload", args[0], yes, dryRun); err != nil {
+				return err
+			}
 
 			result, err := a.service.Upload(cmd.Context(), deploy.UploadRequest{
 				Alias:   args[0],
@@ -56,6 +73,8 @@ anything.`,
 
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false,
 		"assemble and simulate without submitting or recording anything")
+	cmd.Flags().BoolVar(&yes, "yes", false,
+		"skip the typed confirmation on protected networks (for CI)")
 	cmd.Flags().StringVar(&notes, "notes", "",
 		"free-form note recorded with this upload (e.g. a ticket or release tag)")
 	attachAliasCompletion(cmd)

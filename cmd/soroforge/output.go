@@ -629,13 +629,29 @@ func printContracts(w io.Writer, contracts []store.Contract) error {
 	return tw.Flush()
 }
 
+// printHistoryJSON writes one contract's deployment history as the JSON
+// document shared by --json and --format json.
+func printHistoryJSON(w io.Writer, alias, network string, deployments []store.Deployment) error {
+	return printJSON(w, map[string]any{
+		"alias":       alias,
+		"network":     network,
+		"deployments": deployments,
+	})
+}
+
+// printFailuresJSON writes one contract's failed attempts as the JSON document
+// shared by --json and --format json.
+func printFailuresJSON(w io.Writer, alias, network string, attempts []store.Attempt) error {
+	return printJSON(w, map[string]any{
+		"alias":    alias,
+		"network":  network,
+		"failures": attempts,
+	})
+}
+
 func printHistory(w io.Writer, alias, network string, deployments []store.Deployment) error {
 	if flags.jsonOutput {
-		return printJSON(w, map[string]any{
-			"alias":       alias,
-			"network":     network,
-			"deployments": deployments,
-		})
+		return printHistoryJSON(w, alias, network, deployments)
 	}
 
 	if len(deployments) == 0 {
@@ -721,11 +737,7 @@ func printHistory(w io.Writer, alias, network string, deployments []store.Deploy
 // printing it is safe.
 func printFailures(w io.Writer, alias, network string, attempts []store.Attempt) error {
 	if flags.jsonOutput {
-		return printJSON(w, map[string]any{
-			"alias":    alias,
-			"network":  network,
-			"failures": attempts,
-		})
+		return printFailuresJSON(w, alias, network, attempts)
 	}
 
 	if len(attempts) == 0 {

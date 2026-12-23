@@ -292,6 +292,17 @@ A dry run doesn't need `DATABASE_URL`, so it doubles as a config check.
 ./bin/soroforge status counter
 ```
 
+**Copy-paste example.** With `SOROFORGE_SECRET_KEY` set to a funded testnet
+deployer key, this runs the whole flow against a local SQLite database:
+
+```bash
+export DATABASE_URL="sqlite:///soroforge.db"
+./bin/soroforge migrate up
+./bin/soroforge fund --network testnet
+./bin/soroforge deploy counter --network testnet --notes "v1.0.0"
+./bin/soroforge history counter --network testnet --format json
+```
+
 ---
 
 ## Configuration reference

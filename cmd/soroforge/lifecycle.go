@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+
 	"github.com/soroworks/soroforge/internal/deploy"
 	"github.com/spf13/cobra"
 )
@@ -9,6 +11,7 @@ func newExtendCmd() *cobra.Command {
 	var (
 		ledgers uint32
 		dryRun  bool
+		yes     bool
 		notes   string
 	)
 
@@ -28,7 +31,12 @@ network's maximum are capped at it and reported as capped. Archiving is
 permanent only until restored: a contract that has already lapsed must be
 recovered with ` + "`soroforge restore`" + ` instead.
 
-Use --dry-run to simulate the transaction, see its fee, and submit nothing.`,
+Use --dry-run to simulate the transaction, see its fee, and submit nothing.
+
+On a network marked protected: true in soroforge.yaml, a real extension prints
+what will happen and requires you to type the network name. --yes skips the
+prompt for CI; without a terminal on stdin and without --yes the command
+refuses rather than hanging. --dry-run never prompts.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			a, err := newApp(cmd.Context(), appOptions{requireSigner: true})
@@ -36,6 +44,15 @@ Use --dry-run to simulate the transaction, see its fee, and submit nothing.`,
 				return err
 			}
 			defer a.Close()
+
+			networkName, network, err := a.cfg.Network(flags.network)
+			if err != nil {
+				return err
+			}
+			if err := confirmProtected(cmd.ErrOrStderr(), os.Stdin, stdinIsTerminal(),
+				networkName, network, "extend", args[0], yes, dryRun); err != nil {
+				return err
+			}
 
 			result, err := a.service.Extend(cmd.Context(), deploy.ExtendRequest{
 				Alias:   args[0],
@@ -55,6 +72,8 @@ Use --dry-run to simulate the transaction, see its fee, and submit nothing.`,
 		"keep the contract live for this many ledgers from now (default: the network's maximum)")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false,
 		"assemble and simulate without submitting or recording anything")
+	cmd.Flags().BoolVar(&yes, "yes", false,
+		"skip the typed confirmation on protected networks (for CI)")
 	cmd.Flags().StringVar(&notes, "notes", "",
 		"free-form note recorded with this extension")
 
@@ -64,6 +83,7 @@ Use --dry-run to simulate the transaction, see its fee, and submit nothing.`,
 func newRestoreCmd() *cobra.Command {
 	var (
 		dryRun bool
+		yes    bool
 		notes  string
 	)
 
@@ -81,7 +101,12 @@ The ledger is checked first: if every entry is live, nothing is submitted and
 the command says so. If the contract was never deployed to the network at all,
 restoring is not the fix and the command says that instead.
 
-Use --dry-run to simulate the transaction and see its fee without submitting.`,
+Use --dry-run to simulate the transaction and see its fee without submitting.
+
+On a network marked protected: true in soroforge.yaml, a real restore prints
+what will happen and requires you to type the network name. --yes skips the
+prompt for CI; without a terminal on stdin and without --yes the command
+refuses rather than hanging. --dry-run never prompts.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			a, err := newApp(cmd.Context(), appOptions{requireSigner: true})
@@ -89,6 +114,15 @@ Use --dry-run to simulate the transaction and see its fee without submitting.`,
 				return err
 			}
 			defer a.Close()
+
+			networkName, network, err := a.cfg.Network(flags.network)
+			if err != nil {
+				return err
+			}
+			if err := confirmProtected(cmd.ErrOrStderr(), os.Stdin, stdinIsTerminal(),
+				networkName, network, "restore", args[0], yes, dryRun); err != nil {
+				return err
+			}
 
 			result, err := a.service.Restore(cmd.Context(), deploy.RestoreRequest{
 				Alias:   args[0],
@@ -105,6 +139,8 @@ Use --dry-run to simulate the transaction and see its fee without submitting.`,
 
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false,
 		"assemble and simulate without submitting or recording anything")
+	cmd.Flags().BoolVar(&yes, "yes", false,
+		"skip the typed confirmation on protected networks (for CI)")
 	cmd.Flags().StringVar(&notes, "notes", "",
 		"free-form note recorded with this restore")
 

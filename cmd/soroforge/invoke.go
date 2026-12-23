@@ -63,6 +63,7 @@ Use --dry-run to simulate without submitting or recording anything.`,
 	cmd.Flags().StringVar(&notes, "notes", "",
 		"free-form note recorded with this invocation")
 	cmd.Flags().StringVar(&gitCommit, "git-commit", "", "override the detected source commit")
+	attachAliasCompletion(cmd)
 
 	return cmd
 }

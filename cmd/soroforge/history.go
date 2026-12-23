@@ -135,10 +135,14 @@ The subcommands move the whole history between databases:
 				if limit > 0 && len(attempts) > limit {
 					attempts = attempts[:limit]
 				}
-				if format == "csv" {
+				switch format {
+				case "csv":
 					return printFailuresCSV(cmd.OutOrStdout(), alias, network, attempts)
+				case "json":
+					return printFailuresJSON(cmd.OutOrStdout(), alias, network, attempts)
+				default:
+					return printFailures(cmd.OutOrStdout(), alias, network, attempts)
 				}
-				return printFailures(cmd.OutOrStdout(), alias, network, attempts)
 			}
 
 			var deployments []store.Deployment
@@ -164,10 +168,14 @@ The subcommands move the whole history between databases:
 				deployments = deployments[:limit]
 			}
 
-			if format == "csv" {
+			switch format {
+			case "csv":
 				return printHistoryCSV(cmd.OutOrStdout(), alias, network, deployments)
+			case "json":
+				return printHistoryJSON(cmd.OutOrStdout(), alias, network, deployments)
+			default:
+				return printHistory(cmd.OutOrStdout(), alias, network, deployments)
 			}
-			return printHistory(cmd.OutOrStdout(), alias, network, deployments)
 		},
 	}
 
